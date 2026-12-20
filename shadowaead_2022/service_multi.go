@@ -144,9 +144,6 @@ func (s *MultiService[U]) NewConnection0(ctx context.Context, conn net.Conn, met
 		return shadowaead.ErrBadHeader
 	}
 	requestSalt := requestHeader[:s.keySaltLength]
-	if !s.replayFilter.Check(requestSalt) {
-		return ErrSaltNotUnique
-	}
 
 	var _eiHeader [aes.BlockSize]byte
 	eiHeader := _eiHeader[:]
@@ -253,6 +250,9 @@ func (s *MultiService[U]) NewConnection0(ctx context.Context, conn net.Conn, met
 	}
 
 	protocolConn.reader = reader
+	if !s.replayFilter.Check(requestSalt) {
+		return ErrSaltNotUnique
+	}
 	metadata.Protocol = "shadowsocks"
 	metadata.Destination = destination
 	return s.handler.NewConnection(auth.ContextWithUser(ctx, user), protocolConn, metadata)

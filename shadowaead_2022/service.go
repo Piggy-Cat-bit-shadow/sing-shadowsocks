@@ -157,10 +157,6 @@ func (s *Service) newConnection(ctx context.Context, conn net.Conn, metadata M.M
 
 	requestSalt := header[:s.keySaltLength]
 
-	if !s.replayFilter.Check(requestSalt) {
-		return ErrSaltNotUnique
-	}
-
 	requestKey := SessionKey(s.psk, requestSalt, s.keySaltLength)
 	readCipher, err := s.constructor(requestKey)
 	if err != nil {
@@ -241,6 +237,10 @@ func (s *Service) newConnection(ctx context.Context, conn net.Conn, metadata M.M
 	}
 
 	protocolConn.reader = reader
+
+	if !s.replayFilter.Check(requestSalt) {
+		return ErrSaltNotUnique
+	}
 
 	metadata.Protocol = "shadowsocks"
 	metadata.Destination = destination
